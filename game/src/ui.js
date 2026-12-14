@@ -283,7 +283,11 @@ function drawFightMeters(ctx, state, t) {
   ctx.fillRect(bx + 0.06 * bw, ty, (cap - 0.06) * bw, th);
   ctx.fillStyle = 'rgba(230,69,69,0.65)';
   ctx.fillRect(bx + cap * bw, ty, (1 - cap) * bw, th);
-  const tColor = f.tension > cap ? '#e64545' : f.tension < 0.06 && running ? '#ffd166' : '#5db9e8';
+  // Over the cap the fill throbs so the danger reads at a glance.
+  const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 90);
+  const tColor = f.tension > cap
+    ? `rgb(${215 + Math.round(pulse * 40)},${52 + Math.round(pulse * 26)},${52 + Math.round(pulse * 26)})`
+    : f.tension < 0.06 && running ? '#ffd166' : '#5db9e8';
   ctx.fillStyle = tColor;
   if (f.tension > 0.01) {
     roundRect(ctx, bx, ty + 4, bw * Math.min(1, f.tension), th - 8, 6);

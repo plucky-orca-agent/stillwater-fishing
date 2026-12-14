@@ -90,6 +90,13 @@ export function drawScene(ctx, state, t) {
   // A wash of time-of-day light over everything.
   ctx.fillStyle = pal.light;
   ctx.fillRect(0, 0, W, H);
+
+  // Gentle vignette to seat the scene and focus the eye mid-frame.
+  const vg = ctx.createRadialGradient(W / 2, H * 0.46, H * 0.42, W / 2, H * 0.52, H * 0.95);
+  vg.addColorStop(0, 'rgba(4,10,18,0)');
+  vg.addColorStop(1, 'rgba(4,10,18,0.30)');
+  ctx.fillStyle = vg;
+  ctx.fillRect(0, 0, W, H);
 }
 
 function drawSky(ctx, pal, tod, t) {
@@ -134,7 +141,9 @@ function drawSky(ctx, pal, tod, t) {
   }
 
   // Clouds drift slowly; darker silhouettes after dark.
-  ctx.fillStyle = tod === 'night' ? 'rgba(30,38,66,0.75)' : tod === 'day' ? 'rgba(255,255,255,0.88)' : 'rgba(255,214,190,0.8)';
+  // Solid pre-blended colours: translucent overlapping ellipses would
+  // double-darken and leave visible seams between the lobes.
+  ctx.fillStyle = tod === 'night' ? '#232c4a' : tod === 'day' ? '#f4f9fc' : '#f7cdb4';
   for (const c of CLOUDS) {
     const cx = ((c.x + t * c.v) % (W + 340)) - 170;
     cloud(ctx, cx, c.y, c.s);
@@ -159,12 +168,13 @@ function drawSky(ctx, pal, tod, t) {
 }
 
 function cloud(ctx, x, y, s) {
-  ctx.beginPath();
-  ctx.ellipse(x, y, 62 * s, 20 * s, 0, 0, Math.PI * 2);
-  ctx.ellipse(x - 38 * s, y + 7 * s, 40 * s, 15 * s, 0, 0, Math.PI * 2);
-  ctx.ellipse(x + 42 * s, y + 6 * s, 44 * s, 16 * s, 0, 0, Math.PI * 2);
-  ctx.ellipse(x + 4 * s, y - 13 * s, 38 * s, 17 * s, 0, 0, Math.PI * 2);
-  ctx.fill();
+  // One path per lobe: a single multi-ellipse path leaves crescent
+  // slivers unfilled where the lobes overlap.
+  for (const [dx, dy, rx, ry] of [[0, 0, 62, 20], [-38, 7, 40, 15], [42, 6, 44, 16], [4, -13, 38, 17]]) {
+    ctx.beginPath();
+    ctx.ellipse(x + dx * s, y + dy * s, rx * s, ry * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
 }
 
 function hillPath(ctx, baseY, amp, seedOff) {
@@ -328,6 +338,25 @@ function drawWater(ctx, state, pal, tod, t) {
     ctx.lineTo(x + s.len, s.y);
     ctx.stroke();
   }
+
+  // Pinpoint sparkles where the light catches wavelets.
+  for (const s of SHIMMER) {
+    const tw = Math.sin(t * 2.6 + s.ph * 3.1);
+    if (tw < 0.86) continue;
+    ctx.fillStyle = `rgba(255,255,255,${((tw - 0.86) * 3.2).toFixed(3)})`;
+    const px = s.x + Math.sin(t * 0.6 + s.ph) * 9 + s.len * 0.5;
+    ctx.beginPath();
+    ctx.ellipse(px, s.y, 5.5, 1.3, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Thin mist hugging the horizon line.
+  const mist = ctx.createLinearGradient(0, WATER_Y - 26, 0, WATER_Y + 30);
+  mist.addColorStop(0, 'rgba(255,255,255,0)');
+  mist.addColorStop(0.55, hexA(pal.skyLow, 0.12));
+  mist.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = mist;
+  ctx.fillRect(0, WATER_Y - 26, W, 56);
 
   // Spot dressing on the water.
   const spot = SPOTS[state.spotIdx];

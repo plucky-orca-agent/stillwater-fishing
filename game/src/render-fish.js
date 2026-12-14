@@ -133,6 +133,33 @@ export function drawFish(ctx, x, y, size, sp, { flip = false, beat = 0, alpha = 
     ctx.globalAlpha = alpha;
   }
 
+  // Wet sheen along the back and a soft rim light, clipped to the body.
+  if (!silhouette) {
+    ctx.save();
+    bodyPath(ctx, len, hgt);
+    ctx.clip();
+    const sheen = ctx.createLinearGradient(0, -hgt * 0.6, 0, hgt * 0.25);
+    sheen.addColorStop(0, 'rgba(255,255,255,0.42)');
+    sheen.addColorStop(0.45, 'rgba(255,255,255,0.10)');
+    sheen.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = sheen;
+    ctx.fillRect(-len * 0.55, -hgt * 0.65, len * 1.1, hgt * 0.95);
+    // Faint scale arcs catching the light.
+    ctx.strokeStyle = 'rgba(255,255,255,0.13)';
+    ctx.lineWidth = 0.022;
+    for (let row = 0; row < 3; row++) {
+      for (let i = 0; i < 7; i++) {
+        const sx2 = len * 0.3 - i * len * 0.11 - (row % 2) * len * 0.055;
+        const sy2 = -hgt * 0.28 + row * hgt * 0.26;
+        ctx.beginPath();
+        ctx.arc(sx2, sy2, len * 0.055, 0.25, Math.PI - 0.25);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+    ctx.globalAlpha = alpha;
+  }
+
   // Gill curve and pectoral fin.
   ctx.beginPath();
   ctx.arc(len * 0.3, 0, hgt * 0.34, -1.15, 1.15);
